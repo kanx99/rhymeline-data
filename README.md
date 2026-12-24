@@ -4,8 +4,8 @@
 Public figures from governments and central banks, collected daily into one file, `latest.json` (about the last 14 months).
 
 - `latest.json`：`taiex` 是加權指數（開、高、低、收），`series` 是各項指標。`d` 是日期，1970-01-01 起第幾天；`v` 是數值。
-- `events.tsv`：台股每日重大訊息，每則只留代號、日期、種類（換董事長、併購、停工、新藥核准……），只加不刪。種類由程式看主旨的用字決定，會有分錯的。
-  Taiwan-listed companies' daily material announcements, reduced to code, date and type. Types are assigned by keyword rules and can be wrong.
+- `events.tsv`：台股每日重大訊息，每則只留代號、日期、種類（換董事長、併購、停工、新藥核准……），只加不刪。種類由程式看主旨的用字決定，會有分錯的。另有證交所新聞裡的 ETF 分割（來源代號 N）。
+  Taiwan-listed companies' daily material announcements, reduced to code, date and type. Types are assigned by keyword rules and can be wrong. ETF splits come from exchange news (source N).
 - `sources.py`：每一項的來源、授權和抓法。
 - `update.py`：抓資料。抓不到或差太多的，留上一次的。
 

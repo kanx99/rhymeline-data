@@ -1,9 +1,16 @@
+00631L	20260331	etfsplit	split	N
+00674R	20260422	etfsplit	reverse	N
+00685L	20260707	etfsplit	split	N
+00662	20261117	etfsplit	split	N
+0053	20261208	etfsplit	split	N
 1101	20261223	buyback		L
 1314	20261223	impair		L
 1795	20261223	medicine		L
 1806	20261223	merge		L
+2023	20261223	sell		L
 2025	20261223	raise		L
 2301	20261223	buyback		L
+2395	20261223	hack		L
 2449	20261223	expand		L
 2464	20261223	expand		L
 2474	20261223	buyback		L
@@ -18,6 +25,7 @@
 3714	20261223	impair		L
 5289	20261223	hack		O
 6474	20261223	rename	華豫寧	O
+6550	20261223	stop		L
 6733	20261223	order		O
 7732	20261223	buyback		L
 8443	20261223	gm		L

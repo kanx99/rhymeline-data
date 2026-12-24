@@ -8,9 +8,9 @@ SUB = re.compile(r'代\s*(本公司之?)?(海外|重要|主要)*(子|孫|轉投�
 # 由上往下，第一個對到的算數。
 RULES = [
     ('fire', r'火災|火警|失火|氣爆|爆炸'),
-    ('hack', r'資安|資通安全|網路攻擊|駭客|勒索|個資外洩|未經授權存取'),
+    ('hack', r'資安(?!主管|長|人員)|資通安全(?!主管|長)|資訊安全事件|網路攻擊|駭客|勒索|個資外洩|未經授權存取'),
     ('bankrupt', r'(聲請|裁定|進入|准予).{0,6}(重整|破產)(?!.*客戶)'),
-    ('stop', r'停工|停產|停止.{0,8}(生產|營運)|歇業'),
+    ('stop', r'停工|停產|停止.{0,10}(生產|營運)|歇業'),
     ('delisting', r'終止(上市|上櫃)|停止買賣|下市|下櫃'),
     ('rename', r'(更名|變更).{0,12}為|公司名稱(變更|更名)|更改公司名稱'),
     ('par', r'面額.{0,30}(變更|為)|變更.{0,10}面額'),
@@ -27,11 +27,12 @@ RULES = [
     ('expand', r'(興建|新建|擴建|建置|購置|取得).{0,24}(廠房|新廠|廠區|工廠|土地|船舶|客機|貨機|不動產)|購買.{0,20}(客機|貨機|船)|資本支出|擴產'),
     ('capcut', r'(現金|彌補虧損).{0,6}減資|減資.{0,10}(彌補虧損|退還股款|決議)|辦理減資'),
     ('impair', r'資產減損|認列.{0,8}減損'),
+    ('sell', r'(處分|出售).{0,30}(股權|不動產|土地|廠房|事業部?)(?!.*(理財|使用權))'),
     ('raise', r'(私募|現金增資).{0,30}(決議|通過|發行|定價|案|基準日)|決議.{0,20}(現金增資|私募|轉換公司債|可轉債|存託憑證)'),
 ]
 def kind(s):
     s = re.sub(r'\s+', '', s)
-    if SUB.search(s) and not re.search(r'火災|火警|資安|資通安全|停工|停產', s): return None
+    if SUB.search(s) and not re.search(r'火災|火警|資安(?!主管)|資通安全(?!主管)|資訊安全事件|停工|停產|停止.{0,10}生產', s): return None
     if SKIP.search(s): return None
     for k, p in RULES:
         if re.search(p, s):
@@ -50,7 +51,7 @@ def rows(b):
         if not (c and s and re.fullmatch(r'1\d{6}', d)): continue
         k = kind(s)
         yield c, str(int(d[:3]) + 1911) + d[3:], k, b, s
-WEIGHT = dict(fire=2, bankrupt=3, delisting=2, rename=2, merge=2, medicine=2, stop=2, hack=2, chair=2, probe=2)
+WEIGHT = dict(etfsplit=2, fire=2, bankrupt=3, delisting=2, rename=2, merge=2, medicine=2, stop=2, hack=2, chair=2, probe=2)
 def recent(first):
     """App 用的：每檔一段，欄位和打包的大事一樣（1970 起第幾天、分量、種類、參數、來源）。"""
     import datetime as dt
@@ -59,12 +60,18 @@ def recent(first):
         c, d, k, v, b = l.split('\t'); n = (dt.date(int(d[:4]), int(d[4:6]), int(d[6:])) - dt.date(1970, 1, 1)).days
         if n >= first: o.setdefault(c, []).append(f'{n}\t{WEIGHT.get(k, 1)}\t{k}\t{v}\tM{b}')
     return {c: '\n'.join(L) for c, L in sorted(o.items())}
+def splits():
+    """證交所新聞裡的 ETF 分割與反分割。日期用新受益憑證開始買賣那天。"""
+    r = urllib.request.Request('https://openapi.twse.com.tw/v1/news/newsList', headers={'User-Agent': 'generic-data-client/1.0'})
+    for x in json.load(urllib.request.urlopen(r, timeout=40)):
+        m = re.search(r'[（(]\s*(\d{4,6}[A-Z]?)\s*[)）][^反分]{0,8}(反?分割)作業.*?(\d{3})年(\d{1,2})月(\d{1,2})日為新受益憑證', x.get('Title', ''))
+        if m: yield m[1], f'{int(m[3]) + 1911}{int(m[4]):02}{int(m[5]):02}', ('etfsplit', 'reverse' if m[2][0] == '反' else 'split'), 'N', x['Title']
 def collect():
     old = OUT.read_text().splitlines() if OUT.exists() else []
     seen = {tuple(l.split('\t')[:3]) for l in old}; new = []; bad = []
-    for b in URL:
+    for b in [*URL, 'N']:
         try:
-            for c, d, k, b_, _ in rows(b):
+            for c, d, k, b_, _ in (splits() if b == 'N' else rows(b)):
                 if k and (c, d, k[0]) not in seen: seen.add((c, d, k[0])); new.append('\t'.join((c, d, k[0], k[1], b_)))
         except Exception as e: bad.append(('重大訊息 ' + b, f'{type(e).__name__}: {str(e)[:120]}'))
     if new: OUT.write_text('\n'.join(sorted(old + new, key=lambda l: (l.split('\t')[1], l))) + '\n')
