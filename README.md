@@ -1,0 +1,24 @@
+# rhymeline-data
+
+各國政府與央行公開的數字，每天自動整理成一個檔 `latest.json`（最近約 14 個月）。
+Public figures from governments and central banks, collected daily into one file, `latest.json` (about the last 14 months).
+
+- `latest.json`：`taiex` 是加權指數（開、高、低、收），`series` 是各項指標。`d` 是日期，1970-01-01 起第幾天；`v` 是數值。
+- `sources.py`：每一項的來源、授權和抓法。
+- `update.py`：抓資料。抓不到或差太多的，留上一次的。
+
+## 來源與授權 / Sources and licences
+
+| 來源 Source | 授權 Licence |
+|---|---|
+| 臺灣證券交易所、臺灣期貨交易所、中央銀行、國家發展委員會、經濟部、財政部關務署 | [政府資料開放授權條款第 1 版](https://data.gov.tw/license) |
+| US Treasury, OFR, Federal Reserve Board, BLS, CFTC, FHFA, FDIC, NOAA, USGS | [US government works](https://www.usa.gov/government-copyright) |
+| Federal Reserve Bank of New York | [Terms of use](https://www.newyorkfed.org/privacy/termsofuse) |
+| Ministry of Finance, Japan | [PDL 1.0](https://www.mof.go.jp/english/about_mof/notice/index.html) |
+| Bank of England | [Open Government Licence](https://www.bankofengland.co.uk/legal) |
+| Deutsche Bundesbank | [Terms of use](https://www.bundesbank.de/en/homepage/user-information/terms-of-use-642972) |
+| Economic Policy Uncertainty (Baker, Bloom, Davis) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Wikimedia page views | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+
+部分數字經過換算（年增率、移動平均、相減），可能有錯。各機關沒有認可或推薦這份整理，也不是投資建議。
+Some figures are derived (growth rates, averages, differences) and may contain errors. None of these agencies endorse this compilation. Not investment advice.
