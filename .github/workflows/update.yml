@@ -17,8 +17,9 @@ jobs:
         with: { python-version: '3.13' }
       - run: python3 update.py
       - run: |
-          git diff --quiet latest.json && exit 0
+          git add latest.json events.tsv
+          git diff --cached --quiet && exit 0
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -qm "資料 $(TZ=Asia/Taipei date +%F)" latest.json
+          git commit -qm "資料 $(TZ=Asia/Taipei date +%F)"
           git push -q

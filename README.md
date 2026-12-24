@@ -4,6 +4,8 @@
 Public figures from governments and central banks, collected daily into one file, `latest.json` (about the last 14 months).
 
 - `latest.json`：`taiex` 是加權指數（開、高、低、收），`series` 是各項指標。`d` 是日期，1970-01-01 起第幾天；`v` 是數值。
+- `events.tsv`：台股每日重大訊息，每則只留代號、日期、種類（換董事長、併購、停工、新藥核准……），只加不刪。種類由程式看主旨的用字決定，會有分錯的。
+  Taiwan-listed companies' daily material announcements, reduced to code, date and type. Types are assigned by keyword rules and can be wrong.
 - `sources.py`：每一項的來源、授權和抓法。
 - `update.py`：抓資料。抓不到或差太多的，留上一次的。
 
@@ -11,7 +13,7 @@ Public figures from governments and central banks, collected daily into one file
 
 | 來源 Source | 授權 Licence |
 |---|---|
-| 臺灣證券交易所、臺灣期貨交易所、中央銀行、國家發展委員會、經濟部、財政部關務署 | [政府資料開放授權條款第 1 版](https://data.gov.tw/license) |
+| 臺灣證券交易所、證券櫃檯買賣中心（重大訊息：data.gov.tw [18415](https://data.gov.tw/dataset/18415)、[18418](https://data.gov.tw/dataset/18418)）、臺灣期貨交易所、中央銀行、國家發展委員會、經濟部、財政部關務署 | [政府資料開放授權條款第 1 版](https://data.gov.tw/license) |
 | US Treasury, OFR, Federal Reserve Board, BLS, CFTC, FHFA, FDIC, NOAA, USGS | [US government works](https://www.usa.gov/government-copyright) |
 | Federal Reserve Bank of New York | [Terms of use](https://www.newyorkfed.org/privacy/termsofuse) |
 | Ministry of Finance, Japan | [PDL 1.0](https://www.mof.go.jp/english/about_mof/notice/index.html) |
