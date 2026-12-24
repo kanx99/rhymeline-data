@@ -4,7 +4,7 @@ fear=True：市場恐慌時這個指標通常在高點（大盤底對照它的�
 lag：資料日期之後大約幾天才公布（月資料的日期一律用該月最後一天）。
 """
 import calendar, csv, datetime as dt, functools, hashlib, html, io, json, math, re, threading, time
-import pathlib, urllib.parse, urllib.request, zipfile
+import pathlib, urllib.error, urllib.parse, urllib.request, zipfile
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -21,18 +21,23 @@ def _get(url, body=None):
     if f.exists(): return f.read_bytes()
     b = _fetch(url, body); f.write_bytes(b); return b
 
-def _fetch(url, body=None, tries=3, timeout=30):
+def _fetch(url, body=None, tries=3, timeout=20):
     url = urllib.parse.quote(url, safe=":/?&=%$,()'")
     if 'wikimedia' in url:  # 維基一次只問一個
         with _wiki: time.sleep(.5); return _open(url, body, tries, timeout)
     return _open(url, body, tries, timeout)
 
+_slow = {}  # 網站 → 連不上幾次；三次就當天不再試
+
 def _open(url, body, tries, timeout):
+    host = urllib.parse.urlsplit(url).netloc
     for i in range(tries):
+        if _slow.get(host, 0) >= 3: raise ConnectionError(f'{host} 連不上')
         try:
             h = dict(UA, **({'content-type': 'application/json'} if body else {}))
             return urllib.request.urlopen(urllib.request.Request(url, body, h), timeout=timeout).read()
         except Exception as e:
+            if not isinstance(e, urllib.error.HTTPError): _slow[host] = _slow.get(host, 0) + 1
             if i == tries - 1: raise
             time.sleep((8 if getattr(e, 'code', 0) == 429 else 1.5) * (i + 1))
 
@@ -44,7 +49,10 @@ def once(fn):
         k = (fn.__name__, a)
         with _guard: lock = _locks.setdefault(k, threading.Lock())
         with lock:
-            if a not in c: c[a] = fn(*a)
+            if a not in c:
+                try: c[a] = fn(*a)
+                except Exception as e: c[a] = e  # 失敗也記住，不讓每張圖各等一次
+            if isinstance(c[a], Exception): raise c[a]
             return c[a]
     return w
 

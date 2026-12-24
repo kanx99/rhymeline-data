@@ -10,6 +10,10 @@ def series(c):
     p = {day(d): float(f'{v:.6g}') for d, v in S.CATF(c['id']) if d >= S.START and v is not None and math.isfinite(v)}
     if len(p) < 40: raise ValueError(f'只有 {len(p)} 筆')
     d = sorted(p)
+    if c['id'].startswith('ofr'):  # 偶爾有一天跳開、隔天回到原位的壞點
+        for a, x, b in zip(d, d[1:], d[2:]):
+            if a in p and abs(p[x] - p[a]) > .2 and abs(p[b] - p[a]) < .1 * abs(p[x] - p[a]): del p[x]
+        d = sorted(p)
     if d[-1] > TODAY: raise ValueError('日期在未來')
     a = [x for x in d if x >= TODAY - KEEP]
     if len(a) < 3: raise ValueError('太久沒更新')
@@ -35,7 +39,7 @@ if __name__ == '__main__':
     want = set(sys.argv[1:]); L = [c for c in S.CAT if not want or c['id'] in want]; new = dict(old['series']); bad = []; t = time.time()
     x = C.ThreadPoolExecutor(12); jobs = {x.submit(series, c): c['id'] for c in L}
     try:
-        for j in C.as_completed(jobs, timeout=900):
+        for j in C.as_completed(jobs, timeout=300):
             i = jobs[j]
             try:
                 s, span = j.result()
