@@ -19,6 +19,7 @@ jobs:
       - run: python3 prices.py
         continue-on-error: true
       - run: python3 update.py
+        env: { SEC_UA: '${{ secrets.SEC_UA }}' }
       - run: |
           git add latest.json events.tsv tw
           git diff --cached --quiet && exit 0

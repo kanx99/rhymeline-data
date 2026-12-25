@@ -1,7 +1,7 @@
 """抓各國政府公開的數字，寫 latest.json：每張圖最近一年多，還有加權指數。
 哪一張抓不到、或數字看起來不對，就留上一次的。用法：python3 update.py [id ...]"""
 import concurrent.futures as C, datetime as dt, json, math, pathlib, sys, time, urllib.request
-import events as N, sources as S
+import events as N, filings as F, sources as S
 OUT = pathlib.Path(__file__).parent / 'latest.json'; E0 = dt.date(1970, 1, 1); KEEP = 420
 day = lambda s: (dt.date(int(s[:4]), int(s[4:6]), int(s[6:8])) - E0).days
 TODAY = (dt.datetime.now(dt.timezone(dt.timedelta(hours=8))).date() - E0).days
@@ -49,7 +49,9 @@ if __name__ == '__main__':
     except C.TimeoutError: bad += [(i, '太慢') for j, i in jobs.items() if not j.done()]
     try: tw = taiex(old.get('taiex'))
     except Exception as e: tw = old.get('taiex'); bad.append(('taiex', f'{type(e).__name__}: {str(e)[:120]}'))
-    added, miss = N.collect() if not want else (0, []); bad += miss; ev = N.recent(TODAY - KEEP)
+    added, miss = N.collect() if not want else (0, []); bad += miss
+    if not want: n, miss2 = F.collect(); added += n; miss += miss2; bad += miss2
+    ev = N.recent(TODAY - KEEP)
     ids = {c['id'] for c in S.CAT}; new = {k: new[k] for k in sorted(new) if k in ids}
     if new != old['series'] or tw != old.get('taiex') or ev != old.get('events'):
         OUT.write_text(json.dumps(dict(v=1, made=dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%MZ'), taiex=tw, series=new, events=ev), separators=(',', ':'), ensure_ascii=False))

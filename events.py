@@ -51,14 +51,15 @@ def rows(b):
         if not (c and s and re.fullmatch(r'1\d{6}', d)): continue
         k = kind(s)
         yield c, str(int(d[:3]) + 1911) + d[3:], k, b, s
-WEIGHT = dict(etfsplit=2, fire=2, bankrupt=3, delisting=2, rename=2, merge=2, medicine=2, stop=2, hack=2, chair=2, probe=2)
+WEIGHT = dict(etfsplit=2, fire=2, bankrupt=3, delisting=2, rename=2, merge=2, medicine=2, stop=2, hack=2, chair=2, probe=2, restate=2, control=2, bought=2, sold=2, cut=2, delist=2)
+src = lambda b: b if '/' in b else 'M' + b   # 美股是「公司編號/文件編號」，台股是公告的代碼
 def recent(first):
     """App 用的：每檔一段，欄位和打包的大事一樣（1970 起第幾天、分量、種類、參數、來源）。"""
     import datetime as dt
     o = {}
     for l in OUT.read_text().splitlines() if OUT.exists() else []:
         c, d, k, v, b = l.split('\t'); n = (dt.date(int(d[:4]), int(d[4:6]), int(d[6:])) - dt.date(1970, 1, 1)).days
-        if n >= first: o.setdefault(c, []).append(f'{n}\t{WEIGHT.get(k, 1)}\t{k}\t{v}\tM{b}')
+        if n >= first: o.setdefault(c, []).append(f'{n}\t{WEIGHT.get(k, 1)}\t{k}\t{v}\t{src(b)}')
     return {c: '\n'.join(L) for c, L in sorted(o.items())}
 def splits():
     """證交所新聞裡的 ETF 分割與反分割。日期用新受益憑證開始買賣那天。"""
