@@ -1,6 +1,6 @@
 """台股每檔的開高低收：上市（data.gov.tw 11549）、上櫃（11370），每個交易日一檔 tw/日期.csv。
 開放資料只給最新一天，所以每天存。欄位：代號,開,高,低,收,漲跌,成交股數。當天沒成交的不寫。
-同一天再抓，筆數沒有變少才換掉。用法：python3 prices.py"""
+tw/latest.csv 是最新一天的副本，第一行是日期，給 App 抓。同一天再抓，筆數沒有變少才換掉。用法：python3 prices.py"""
 import json, pathlib, re, urllib.request
 OUT = pathlib.Path(__file__).parent / 'tw'
 SRC = {
@@ -32,5 +32,8 @@ def collect():
                 both = old | new
                 if both != old: f.write_text('\n'.join(both[k] for k in sorted(both)) + '\n'); wrote += len(new)
         except Exception as e: bad.append((f'股價 {m}', f'{type(e).__name__}: {str(e)[:120]}'))
+    if fs := sorted(OUT.glob('2*.csv')):   # App 只抓這一份：第一行是日期
+        t = fs[-1].stem + '\n' + fs[-1].read_text(); f = OUT / 'latest.csv'
+        if not f.exists() or f.read_text() != t: f.write_text(t)
     return wrote, bad
 if __name__ == '__main__': print(*collect())
