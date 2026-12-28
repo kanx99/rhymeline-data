@@ -1,0 +1,31 @@
+name: us
+on:
+  schedule:   # IEX 大約台北 14:10～15:10 放上前一個交易日；排程常晚到，多排幾次，已經有的日子不會重抓
+    - cron: '20 7 * * 2-6'
+    - cron: '20 9 * * 2-6'
+    - cron: '20 13 * * *'
+    - cron: '20 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: us
+jobs:
+  us:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: gcc -O3 -Wall -Wextra -o tops iex/tops.c && python3 iex/test_tops.py ./tops
+      - run: python3 us.py ./tops
+        continue-on-error: true
+        env: { SEC_UA: '${{ secrets.SEC_UA }}' }
+      - run: |
+          rm -f tops
+          git add us us.tsv
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm "美股 $(TZ=Asia/Taipei date +%F)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 10; done; exit 1
