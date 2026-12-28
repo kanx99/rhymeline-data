@@ -40,7 +40,7 @@ def day_file(text, d, codes):
 def iex(tops, codes):
     """IEX 還留著、我們還沒有的日子。"""
     today = dt.datetime.now(dt.timezone.utc).date(); bad = []; want = []
-    for k in range(1, 9):
+    for k in range(1, 15):   # 五個交易日遇到長假可以拖到兩週
         d = today - dt.timedelta(k); f = OUT / f'{d:%Y%m%d}.csv'
         if d.weekday() > 4 or f.exists() and not f.read_text().split('\n', 1)[0].endswith(',s'): continue
         try: urllib.request.urlopen(urllib.request.Request(url(d), headers=UA, method='HEAD'), timeout=30); want.append((d, f))
