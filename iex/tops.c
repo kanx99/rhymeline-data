@@ -1,14 +1,15 @@
 /* 讀 IEX 的 TOPS 1.6 封包檔（pcap 或 pcapng，從 stdin），印出每檔當天的開、高、低、收。
  * 只看常規時段的成交（銷售條件沒有「延長時段」）。零股不進高、低，照 IEX 規格；收盤用最後一筆成交，零股也算。
  * Reads IEX TOPS 1.6 captures from stdin and prints each symbol's regular-session open, high, low and last trade.
- * 輸出：代號 開 高 低 收 筆數 收盤那筆的時間（紐約時間，午夜起第幾秒） */
+ * 也記常規時段最後一次窄的買賣報價（差距 0.5% 以內），冷門的整天沒成交時用中間價。
+ * 輸出：代號 開 高 低 收 筆數 最後成交時間 報價中間價 報價時間 日期（時間是紐約時間，午夜起第幾秒；沒有就是 0） */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-typedef struct { uint64_t key, n, first, last, id; double o, h, l, c; } Sym;
+typedef struct { uint64_t key, n, last, quoted, bid, ask; double o, h, l, c; } Sym;
 enum { SLOTS = 1 << 16 };
 static Sym table[SLOTS];
 static uint64_t packets, trades, breaks, skipped;
@@ -28,6 +29,13 @@ static Sym *find(uint64_t key) {
 }
 
 static void message(const uint8_t *m, size_t n) {
+    if (n == 42 && m[0] == 'Q') {
+        uint64_t bid = u64(m + 22), ask = u64(m + 30);
+        if (m[1] & 0xC0 || !bid || ask <= bid || (ask - bid) * 200 > bid) return;   /* 暫停、盤前盤後、太寬的不看 */
+        Sym *s = find(u64(m + 10));
+        s->bid = bid; s->ask = ask; s->quoted = u64(m + 2);
+        return;
+    }
     if (n < 38 || (m[0] != 'T' && m[0] != 'B')) return;
     /* 取消的成交很少，只計數；多到會影響結果時 main 會報錯。 */
     if (m[0] == 'B') { breaks++; return; }
@@ -37,7 +45,7 @@ static void message(const uint8_t *m, size_t n) {
     if (raw == 0) return;
     Sym *s = find(u64(m + 10));
     trades++;
-    if (!s->n++) { s->o = price; s->first = t; }
+    if (!s->n++) s->o = price;
     s->c = price; s->last = t;
     if (!(m[1] & 0x20)) { if (price > s->h) s->h = price; if (!s->l || price < s->l) s->l = price; }
 }
@@ -63,6 +71,15 @@ static void packet(const uint8_t *p, size_t n) {
         message(p + at, len);
         at += len;
     }
+}
+
+/* 奈秒 → 紐約時間午夜起第幾秒，順便寫日期。0 就不動。 */
+static int clock_of(uint64_t t, char *day) {
+    if (!t) return 0;
+    time_t sec = (time_t)(t / 1000000000ull);
+    struct tm ny; localtime_r(&sec, &ny);
+    strftime(day, 11, "%Y-%m-%d", &ny);
+    return ny.tm_hour * 3600 + ny.tm_min * 60 + ny.tm_sec;
 }
 
 int main(void) {
@@ -92,15 +109,15 @@ int main(void) {
     if (trades < 100000 || skipped * 100 > packets || breaks * 1000 > trades) die("數量不對，不輸出");
     for (int i = 0; i < SLOTS; i++) {
         Sym *s = &table[i];
-        if (!s->n) continue;
+        if (!s->n && !s->quoted) continue;
         char name[9]; memcpy(name, &s->key, 8); name[8] = 0;
         for (int k = 7; k >= 0 && name[k] == ' '; k--) name[k] = 0;
         double lo = s->o < s->c ? s->o : s->c, hi = s->o < s->c ? s->c : s->o;
         if (!s->l || s->l > lo) s->l = lo;
         if (s->h < hi) s->h = hi;
-        time_t sec = (time_t)(s->last / 1000000000ull);
-        struct tm ny; localtime_r(&sec, &ny);
-        printf("%s\t%.4f\t%.4f\t%.4f\t%.4f\t%llu\t%d\t%04d-%02d-%02d\n", name, s->o, s->h, s->l, s->c, (unsigned long long)s->n, ny.tm_hour * 3600 + ny.tm_min * 60 + ny.tm_sec, ny.tm_year + 1900, ny.tm_mon + 1, ny.tm_mday);
+        char day[11];
+        int traded = clock_of(s->last, day), quoted = clock_of(s->quoted, day);
+        printf("%s\t%.4f\t%.4f\t%.4f\t%.4f\t%llu\t%d\t%.4f\t%d\t%s\n", name, s->o, s->h, s->l, s->c, (unsigned long long)s->n, traded, (s->bid + s->ask) / 2e4, quoted, day);
     }
     return 0;
 }
