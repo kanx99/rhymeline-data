@@ -111,7 +111,7 @@ def ratio(old, new, kind, gap):
     if .62 < r < 1.45: return False, False, 1
     k = min((*NICE, *(1 / n for n in NICE)), key=lambda k: abs(math.log(r / k)))
     off = abs(r / k - 1)
-    if off > .12 and r > .34: return False, False, 1   # 漲到三倍以上，不管像不像都要看過
+    if off > .12 and .34 < r < 2.5: return False, False, 1   # 漲到三倍以上、剩不到四成，不管像不像都要看過
     big = max(k, 1 / k)
     sure = off < (.1 if big >= 3 else .06) if kind == 'e' else r < 1 and big >= 4 and off < .06 if kind == 'l' else r > 1 and old > 100 and off < .03
     return True, gap <= 6 and sure, k
