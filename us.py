@@ -108,7 +108,7 @@ def ratio(old, new, kind, gap):
     if .62 < r < 1.45: return False, False, 1
     k = min((*NICE, *(1 / n for n in NICE)), key=lambda k: abs(math.log(r / k)))
     off = abs(r / k - 1)
-    if off > .12: return False, False, 1
+    if off > .12 and r > .34: return False, False, 1   # 漲到三倍以上，不管像不像都要看過
     big = max(k, 1 / k)
     sure = off < (.1 if big >= 3 else .06) if kind == 'e' else r < 1 and big >= 4 and off < .06 if kind == 'l' else r > 1 and old > 100 and off < .03
     return True, gap <= 6 and sure, k
@@ -116,7 +116,7 @@ def build(codes):
     files = sorted(OUT.glob('2*.csv'))[-KEEP:]; days = [(parsed(f) - E0).days for f in files]
     P = [{x[0]: float(x[4]) for x in csv.reader(f.read_text().splitlines())} for f in files]
     S = OUT / 'splits.tsv'; note = {tuple(x[:2]): x for x in (l.split('\t') for l in (S.read_text().splitlines() if S.exists() else [])) if x[3] != '?'}
-    out = []
+    at = {f.stem: d for f, d in zip(files, days)}; out = []
     for c, kind in codes.items():
         v = [p.get(c) for p in P]; last = None; stop = len(v)
         for i, x in enumerate(v):
@@ -124,7 +124,12 @@ def build(codes):
             if last is not None:
                 like, sure, k = ratio(v[last], x, kind, days[i] - days[last]); key = (c, files[i].stem)
                 if like:
-                    if key not in note: note[key] = [*key, f'{k:.6g}', 'y' if sure else '?']
+                    if key not in note:
+                        # 中間的洞補上之後，跳價的日期會往前移，看過的判斷跟著走
+                        moved = [x for x in note.values() if x[0] == c and x[3] != '?' and 0 < at.get(x[1], 0) - days[i] <= 35 and (float(x[2]) > 1) == (k > 1)]
+                        # 水餃股不會再一股拆多股，腰斬就是真的跌
+                        note[key] = [*key, moved[0][2], moved[0][3]] if moved else [*key, f'{k:.6g}', 'y' if sure else 'n' if kind == 's' and k > 1 and v[last] < 20 else '?']
+                        if moved: del note[tuple(moved[0][:2])]
                     if note[key][3] == '?': stop = i; break
                     if note[key][3] == 'y':
                         for j in range(i): v[j] = v[j] / float(note[key][2]) if v[j] else v[j]
