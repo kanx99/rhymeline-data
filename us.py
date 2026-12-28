@@ -73,14 +73,14 @@ def before(d):
     return d
 def sec(codes):
     """證管會半個月一份的交割失敗檔：PRICE 是前一個交易日的收盤。只補整天都沒有的日子，並且拿來對 IEX 算的準不準。"""
-    ua = os.environ.get('SEC_UA', '').strip(); done = OUT / 'sec.txt'; had = set(done.read_text().split()) if done.exists() else set(); bad = []
+    ua = os.environ.get('SEC_UA', '').strip(); done = OUT / 'sec.txt'; had = {l for l in done.read_text().split('\n') if l} if done.exists() else set(); bad = []; size = f' {len(codes)}'
     if not ua: return [('證管會', '沒設信箱，跳過')]
     today = dt.date.today(); halves = []
     for k in range(3):
         y, m = divmod(today.year * 12 + today.month - 1 - k, 12); halves += [f'{y}{m + 1:02}{h}' for h in 'ba']
     plain = {c.replace('.', ''): c for c in codes}
     for h in reversed(halves):
-        if h in had: continue
+        if h + size in had: continue   # 名單變長了就重讀一次，把新加的補進去
         try: z = urllib.request.urlopen(urllib.request.Request(f'https://www.sec.gov/files/data/fails-deliver-data/cnsfails{h}.zip', headers={'User-Agent': ua}), timeout=60).read()
         except urllib.error.HTTPError as e:
             if e.code != 404: bad.append((h, f'HTTP {e.code}'))   # 還沒放上去就是 404
@@ -97,9 +97,12 @@ def sec(codes):
             if d in known:
                 a = {x[0]: x for x in csv.reader(f.read_text().splitlines())}
                 diffs += [abs(float(a[c][4]) / v - 1) for c, v in by[s].items() if c in a and a[c][6] != 's']
+                if all(x[6] == 's' for x in a.values()) and set(by[s]) - set(a):
+                    new = {c: f'{c},{v:g},{v:g},{v:g},{v:g},0,s' for c, v in by[s].items()} | {c: ','.join(x) for c, x in a.items()}
+                    f.write_text(''.join(new[c] + '\n' for c in sorted(new)))
             elif len(by[s]) > 100: f.write_text(''.join(f'{c},{v:g},{v:g},{v:g},{v:g},0,s\n' for c, v in sorted(by[s].items())))
         if diffs: diffs.sort(); print(f'對證管會 {h}：{len(diffs)} 筆，差距中位 {diffs[len(diffs) // 2]:.3%}，95% 在 {diffs[int(len(diffs) * .95)]:.2%} 以內')
-        had.add(h); done.write_text('\n'.join(sorted(had)) + '\n')
+        had = {x for x in had if x.split()[0] != h} | {h + size}; done.write_text('\n'.join(sorted(had)) + '\n')
     return bad
 
 def ratio(old, new, kind, gap):
