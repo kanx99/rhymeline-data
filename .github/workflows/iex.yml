@@ -1,0 +1,27 @@
+name: iex
+on:
+  push: { branches: [iex] }
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: iex
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: { day: ['20261224', '20261223'] }
+    steps:
+      - uses: actions/checkout@v4
+      - run: gcc -O3 -Wall -Wextra -o tops iex/tops.c && python3 iex/test_tops.py ./tops
+      - env: { DAY: '${{ matrix.day }}', TZ: America/New_York }
+        run: |
+          set -o pipefail
+          mkdir out
+          time curl -fsS --retry 3 -A generic-data-client/1.0 "https://marketdata.iex.io/equities/pcaps/${DAY:0:4}/${DAY:4:2}/${DAY}_IEXTP1_TOPS1.6.pcap.gz" | gzip -dc | ./tops > "out/$DAY.tsv"
+          wc -l out/$DAY.tsv
+          grep -P '^(SPY|QQQ|AAPL|NVDA|MSFT|TSM|KO)\t' out/$DAY.tsv
+      - uses: actions/upload-artifact@v4
+        with: { name: 'us-${{ matrix.day }}', path: out }
