@@ -10,6 +10,10 @@ Public figures from governments and central banks, collected daily into one file
   Also US companies' daily 8-K filings to the SEC, typed by item number. The source column completes the EDGAR URL.
 - `tw/日期.csv`：台股上市、上櫃每檔當天的開、高、低、收、漲跌、成交股數，2026-12-24 起，沒有還原除權息。`prices.py` 每天存，因為開放資料只給最新一天。
   Daily open, high, low, close, change and volume for every TWSE and TPEx listing since 2026-12-24, not adjusted for dividends.
+- `us/日期.csv`：美股和美國 ETF 每檔當天的開、高、低、收、成交筆數，2026-12-18 起，沒有還原分割。只算 IEX 一家交易所的成交，不是官方收盤。最後一欄是收盤怎麼來的：t 收盤前一分鐘內的成交、q 報價中間價、o 當天較早的成交、s 證管會檔案（只有收盤）。
+  Daily open, high, low, close and trade count per US listing, computed from trades on IEX only; not official closing prices and not split-adjusted.
+- `us.tsv`：App 用的最近 90 個交易日收盤，照最新分割換算。`us.py`、`iex/tops.c` 每天算。
+  Recent closes used by the app, split-adjusted.
 - `sources.py`：每一項的來源、授權和抓法。
 - `app.json`：App 的廣告設定，不是資料。App settings, not data.
 - `update.py`：抓資料。抓不到或差太多的，留上一次的。
@@ -19,6 +23,7 @@ Public figures from governments and central banks, collected daily into one file
 | 來源 Source | 授權 Licence |
 |---|---|
 | 臺灣證券交易所、證券櫃檯買賣中心（重大訊息：data.gov.tw [18415](https://data.gov.tw/dataset/18415)、[18418](https://data.gov.tw/dataset/18418)；股價：[11549](https://data.gov.tw/dataset/11549)、[11370](https://data.gov.tw/dataset/11370)）、臺灣期貨交易所、中央銀行、國家發展委員會、經濟部、財政部關務署 | [政府資料開放授權條款第 1 版](https://data.gov.tw/license) |
+| Investors Exchange (IEX) | Data provided for free by IEX. By accessing or using IEX Historical Data, you agree to the [IEX Historical Data Terms of Use](https://www.iex.io/legal/hist-data-terms). |
 | US SEC (EDGAR), US Treasury, OFR, Federal Reserve Board, BLS, CFTC, FHFA, FDIC, NOAA, USGS | [US government works](https://www.usa.gov/government-copyright) |
 | Federal Reserve Bank of New York | [Terms of use](https://www.newyorkfed.org/privacy/termsofuse) |
 | Ministry of Finance, Japan | [PDL 1.0](https://www.mof.go.jp/english/about_mof/notice/index.html) |
