@@ -1,9 +1,10 @@
 """台股每檔的開高低收：上市（data.gov.tw 11549）、上櫃（11370），每個交易日一檔 tw/日期.csv。
 開放資料只給最新一天，所以每天存。欄位：代號,開,高,低,收,漲跌,成交股數。當天沒成交的不寫。
 tw/latest.csv 是最新一天的副本，第一行是日期，給 App 抓。同一天再抓，筆數沒有變少才換掉。用法：python3 prices.py"""
-import json, pathlib, re, urllib.request
+import csv, io, json, pathlib, re, urllib.request
 OUT = pathlib.Path(__file__).parent / 'tw'
-SRC = {
+SRC = {   # 上市有兩份，內容一樣：JSON 隔天清晨才換，平臺登記的 CSV 網址也抓，哪份先有新的一天就用哪份
+    'L2': ('https://www.twse.com.tw/exchangeReport/STOCK_DAY_ALL?response=open_data', '日期 證券代號 開盤價 最高價 最低價 收盤價 漲跌價差 成交股數'.split(), 900),
     'L': ('https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL', 'Date Code OpeningPrice HighestPrice LowestPrice ClosingPrice Change TradeVolume'.split(), 900),
     'O': ('https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes', 'Date SecuritiesCompanyCode Open High Low Close Change TradingShares'.split(), 600),
 }
@@ -27,7 +28,8 @@ def collect():
     for m, (url, keys, least) in SRC.items():
         try:
             r = urllib.request.Request(url, headers={'User-Agent': 'generic-data-client/1.0'})
-            for d, new in parse(json.load(urllib.request.urlopen(r, timeout=60)), keys, least).items():
+            raw = urllib.request.urlopen(r, timeout=60).read().decode('utf-8-sig')
+            for d, new in parse(csv.DictReader(io.StringIO(raw)) if 'open_data' in url else json.loads(raw), keys, least).items():
                 f = OUT / f'{d}.csv'; old = {l.split(',')[0]: l for l in f.read_text().splitlines()} if f.exists() else {}
                 both = old | new
                 if both != old: f.write_text('\n'.join(both[k] for k in sorted(both)) + '\n'); wrote += len(new)
